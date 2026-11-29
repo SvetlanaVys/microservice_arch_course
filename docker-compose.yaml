@@ -17,6 +17,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    networks:
+      - app-network
 
   song-db:
     image: postgres:17-alpine
@@ -35,6 +37,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    networks:
+      - app-network
 
   storage-db:
     image: postgres:17-alpine
@@ -53,6 +57,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    networks:
+      - app-network
 
   minio:
     image: cgr.dev/chainguard/minio:latest
@@ -72,6 +78,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+    networks:
+      - app-network
   minio-init:
     image: quay.io/minio/aistor/mc
     depends_on:
@@ -84,6 +92,8 @@ services:
     volumes:
       - ./minio/init-buckets.sh:/init-buckets.sh:ro
     entrypoint: ["/bin/sh", "/init-buckets.sh"]
+    networks:
+      - app-network
 
   eureka-server:
     build:
@@ -97,6 +107,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    networks:
+      - app-network
 
   api-gateway:
     build:
@@ -106,6 +118,7 @@ services:
       - "8085:8085"
     environment:
       EUREKA_SERVER_URL: ${EUREKA_SERVER_URL}
+      LOGSTASH_HOST: logstash:5000
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -115,6 +128,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+    networks:
+      - app-network
 
   resource-service:
     build:
@@ -143,6 +158,7 @@ services:
       STORAGE_STAGING_PATH: staging/
       STORAGE_PERMANENT_BUCKET: permanent-bucket
       STORAGE_PERMANENT_PATH: permanent/
+      LOGSTASH_HOST: logstash:5000
       JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
     depends_on:
       resource-db:
@@ -161,6 +177,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 35s
+    networks:
+      - app-network
 
   resource-processor:
     build:
@@ -177,6 +195,7 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       RESOURCE_SERVICE_URL: ${RESOURCE_SERVICE_URL}
       SONG_SERVICE_URL: ${SONG_SERVICE_URL}
+      LOGSTASH_HOST: logstash:5000
       JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5006"
     depends_on:
       resource-service:
@@ -195,6 +214,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 35s
+    networks:
+      - app-network
 
   song-service:
     build:
@@ -208,6 +229,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${SONG_DB_PASSWORD}
       EUREKA_SERVER_URL: ${EUREKA_SERVER_URL}
       RESOURCE_SERVICE_URL: ${RESOURCE_SERVICE_URL}
+      LOGSTASH_HOST: logstash:5000
     depends_on:
       song-db:
         condition: service_healthy
@@ -221,6 +243,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 35s
+    networks:
+      - app-network
 
   storage-service:
     build:
@@ -239,6 +263,7 @@ services:
       S3_ACCESS_KEY: ${MINIO_ROOT_USER}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
       S3_BUCKET: ${S3_BUCKET}
+      LOGSTASH_HOST: logstash:5000
       JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5007"
     depends_on:
       storage-db:
@@ -255,6 +280,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 35s
+    networks:
+      - app-network
 
   rabbitmq:
     image: rabbitmq:4.3.6-management
@@ -274,6 +301,36 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+    networks:
+      - app-network
+  
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.3
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - app-network
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.17.3
+    container_name: logstash
+    ports:
+      - "5001:5000"
+      - "9600:9600"
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+    depends_on:
+      - elasticsearch
+    networks:
+      - app-network
+
 
 volumes:
   minio_data:
@@ -281,3 +338,8 @@ volumes:
   resource-db-data:
   song-db-data:
   storage-db-data:
+  elasticsearch_data:
+
+networks:
+  app-network:
+    driver: bridge
