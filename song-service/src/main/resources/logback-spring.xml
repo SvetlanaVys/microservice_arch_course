@@ -16,7 +16,7 @@
     <appender name="LOGSTASH"
               class="net.logstash.logback.appender.LogstashTcpSocketAppender">
 
-        <destination>${LOGSTASH_HOST:-localhost:5000}</destination>
+        <destination>${LOGSTASH_HOST:-localhost:5001}</destination>
 
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
             <customFields>{"service":"${SERVICE_NAME}"}</customFields>

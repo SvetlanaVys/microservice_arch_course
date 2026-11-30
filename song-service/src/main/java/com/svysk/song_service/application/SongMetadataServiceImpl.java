@@ -7,12 +7,14 @@ import com.svysk.song_service.domain.SongMetadataRecord;
 import com.svysk.song_service.domain.repository.SongMetadataRepository;
 import com.svysk.song_service.domain.service.SongMetadataService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SongMetadataServiceImpl implements SongMetadataService {
@@ -49,6 +51,8 @@ public class SongMetadataServiceImpl implements SongMetadataService {
         /*if(!RESOURCE_SERVICE.equals(xSourceService) && !resourcesApi.resourceExists(record.getId())) {
                 throw new AudioResourceNotFoundException(record.getId());
         }*/
+
+        log.info("Song metadata for resource {} is saving...", record.getId());
 
         return repository.save(record)
                 .map(SongMetadataRecord::getId)

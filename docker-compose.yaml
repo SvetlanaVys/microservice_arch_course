@@ -91,7 +91,7 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
       - ./minio/init-buckets.sh:/init-buckets.sh:ro
-    entrypoint: ["/bin/sh", "/init-buckets.sh"]
+    entrypoint: [ "/bin/sh", "-c", "tr -d '\\r' < /init-buckets.sh | /bin/sh" ]
     networks:
       - app-network
 
