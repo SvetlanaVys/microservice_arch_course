@@ -5,6 +5,8 @@ spring:
     gateway:
       server:
         webflux:
+          metrics:
+            enabled: true
           routes:
             - id: song-service
               uri: lb://song-service
@@ -22,6 +24,35 @@ spring:
               uri: lb://storage-service
               predicates:
                 - Path=/storages/**
+
+            - id: song-service-metrics
+              uri: lb://song-service
+              predicates:
+                - Path=/metrics/song-service/**
+              filters:
+                - RewritePath=/metrics/song-service/(?<segment>.*), /actuator/${segment}
+
+            - id: resource-service-metrics
+              uri: lb://resource-service
+              predicates:
+                - Path=/metrics/resource-service/**
+              filters:
+                - RewritePath=/metrics/resource-service/(?<segment>.*), /actuator/${segment}
+
+            - id: resource-processor-metrics
+              uri: lb://resource-processor
+              predicates:
+                - Path=/metrics/resource-processor/**
+              filters:
+                - RewritePath=/metrics/resource-processor/(?<segment>.*), /actuator/${segment}
+
+            - id: storage-service-metrics
+              uri: lb://storage-service
+              predicates:
+                - Path=/metrics/storage-service/**
+              filters:
+                - RewritePath=/metrics/storage-service/(?<segment>.*), /actuator/${segment}
+
 server:
   port: 8085
 eureka:
@@ -30,3 +61,20 @@ eureka:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
     register-with-eureka: true
     fetch-registry: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
+

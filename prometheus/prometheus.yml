@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: 'api-gateway'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8085']
+
+  - job_name: 'song-service'
+    metrics_path: '/metrics/song-service/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8085']
+
+  - job_name: 'resource-service'
+    metrics_path: '/metrics/resource-service/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8085']
+
+  - job_name: 'resource-processor'
+    metrics_path: '/metrics/resource-processor/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8085']
+
+  - job_name: 'storage-service'
+    metrics_path: '/metrics/storage-service/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8085']

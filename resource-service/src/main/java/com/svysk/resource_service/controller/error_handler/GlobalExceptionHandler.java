@@ -1,6 +1,7 @@
 package com.svysk.resource_service.controller.error_handler;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -10,7 +11,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import jakarta.servlet.http.HttpServletRequest;
 
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = "com.svysk.resource_service.controller")
 public class GlobalExceptionHandler {
     
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -25,6 +26,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .badRequest()
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(error);
     }
 
@@ -40,6 +42,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .badRequest()
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(error);
     }
 
@@ -54,6 +57,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .badRequest()
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(error);
     }
 
@@ -68,6 +72,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .badRequest()
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(error);
     }
 
@@ -83,6 +88,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(error);
     }
 
@@ -104,6 +110,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .badRequest()
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(error);
     }
 
@@ -119,6 +126,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(error);
     }
 
@@ -127,6 +135,7 @@ public class GlobalExceptionHandler {
             HttpClientErrorException ex) {
         return ResponseEntity
                 .status(ex.getStatusCode())
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ex.getResponseBodyAsString());
     }
 }
