@@ -1,6 +1,7 @@
 package com.svysk.storage_service.application;
 
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class StorageServiceImpl implements StorageService {
@@ -25,6 +27,7 @@ public class StorageServiceImpl implements StorageService {
     @Transactional
     public Long createStorage(Storage storage) {
 
+        log.info("Getting storages...");
         if (repository.existsByBucketAndPath(
             storage.getBucket(),
             storage.getPath())) {

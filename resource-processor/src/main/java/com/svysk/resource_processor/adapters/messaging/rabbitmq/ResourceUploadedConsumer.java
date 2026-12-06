@@ -56,7 +56,7 @@ public class ResourceUploadedConsumer {
 
     private void processEvent(Long  resourceId) {
 
-        log.debug("Received resourceId: {}", resourceId);
+        log.info("Received resourceId: {}", resourceId);
 
         Resource audioResource = resourcesApi.getAudio(resourceId);
         byte[] audioBytes = null;
@@ -68,10 +68,10 @@ public class ResourceUploadedConsumer {
         }
 
 
-        log.debug("Extracting file with resource id: {}...", resourceId);
+        log.info("Extracting file with resource id: {}...", resourceId);
         SongMetadataRecordDto metadataDto = extractMP3Service.extract(new SongDataRecord(resourceId, audioBytes));
 
-        log.debug("Create song metadata wit resource id: {}...", resourceId);
+        log.info("Create song metadata wit resource id: {}...", resourceId);
         songsApi.createSong(metadataDto, RESOURCE_SERVICE);
 
         // Notify Resource Service about successful processing

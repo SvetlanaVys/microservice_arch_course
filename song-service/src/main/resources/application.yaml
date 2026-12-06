@@ -26,5 +26,21 @@ eureka:
     prefer-ip-address: true
     lease-renewal-interval-in-seconds: 5
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
+
 resource-srv:
   url: ${RESOURCE_SERVICE_URL:http://resource-service}
