@@ -159,6 +159,8 @@ services:
       STORAGE_PERMANENT_BUCKET: permanent-bucket
       STORAGE_PERMANENT_PATH: permanent/
       LOGSTASH_HOST: logstash:5000
+      KEYCLOAK_SERVER_URL: ${KEYCLOAK_SERVER_URL}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI}
       JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
     depends_on:
       resource-db:
@@ -358,6 +360,89 @@ services:
     networks:
       - app-network
 
+  keycloak-db:
+    image: postgres:17-alpine
+    container_name: keycloak-db
+    environment:
+      POSTGRES_DB: ${KEYCLOAK_DB_NAME}
+      POSTGRES_USER: ${KEYCLOAK_DB_USER}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    volumes:
+      - keycloak-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KEYCLOAK_DB_USER} -d ${KEYCLOAK_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    container_name: keycloak
+    restart: unless-stopped
+    command: start-dev --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: ${KEYCLOAK_DB_URL}
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_PORT}:8080"
+    volumes:
+      - ./config/keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    networks:
+      - app-network
+    healthcheck:
+      test: [
+        "CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '200 OK' <&3"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+
+  keycloak-init:
+    image: quay.io/keycloak/keycloak:26.8
+    container_name: keycloak-init
+    restart: "no"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c", "tr -d '\\r' < /opt/keycloak/provision-users.sh | /bin/sh" ]
+    command:
+      - |
+        until (echo > /dev/tcp/keycloak/8080) >/dev/null 2>&1; do
+          echo "Waiting for Keycloak..."
+          sleep 3
+        done
+        exec /bin/bash /opt/keycloak/provision-users.sh
+    environment:
+      KEYCLOAK_SERVER_URL: http://keycloak:8080
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KEYCLOAK_ADMIN_TEST_USERNAME: ${KEYCLOAK_ADMIN_TEST_USERNAME}
+      KEYCLOAK_ADMIN_TEST_PASSWORD: ${KEYCLOAK_ADMIN_TEST_PASSWORD}
+      KEYCLOAK_USER_TEST_USERNAME: ${KEYCLOAK_USER_TEST_USERNAME}
+      KEYCLOAK_USER_TEST_PASSWORD: ${KEYCLOAK_USER_TEST_PASSWORD}
+      KEYCLOAK_ADMIN_TEST_FIRST_NAME: ${KEYCLOAK_ADMIN_TEST_FIRST_NAME}
+      KEYCLOAK_ADMIN_TEST_LAST_NAME: ${KEYCLOAK_ADMIN_TEST_LAST_NAME}
+      KEYCLOAK_ADMIN_TEST_EMAIL: ${KEYCLOAK_ADMIN_TEST_EMAIL}
+
+      KEYCLOAK_USER_TEST_FIRST_NAME: ${KEYCLOAK_USER_TEST_FIRST_NAME}
+      KEYCLOAK_USER_TEST_LAST_NAME: ${KEYCLOAK_USER_TEST_LAST_NAME}
+      KEYCLOAK_USER_TEST_EMAIL: ${KEYCLOAK_USER_TEST_EMAIL}
+    volumes:
+      - ./config/keycloak/provision-users.sh:/opt/keycloak/provision-users.sh:ro
+    networks:
+      - app-network
+
 
 
 
@@ -370,6 +455,7 @@ volumes:
   elasticsearch_data:
   prometheus_data:
   grafana_data:
+  keycloak-data:
 
 networks:
   app-network:
