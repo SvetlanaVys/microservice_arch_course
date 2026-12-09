@@ -1,0 +1,45 @@
+
+{
+  "realm": "microservices",
+  "enabled": true,
+  "displayName": "Microservices Platform",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Administrator with full access"
+      },
+      {
+        "name": "USER",
+        "description": "Regular user with read-only access"
+      }
+    ]
+  },
+  
+"clients": [
+  {
+    "clientId": "microservices-client",
+    "name": "Microservices Client",
+    "description": "OAuth2 client for Postman and frontend",
+    "enabled": true,
+    "protocol": "openid-connect",
+    "publicClient": true,
+    "standardFlowEnabled": true,
+    "implicitFlowEnabled": false,
+    "directAccessGrantsEnabled": false,
+    "serviceAccountsEnabled": false,
+    "redirectUris": [
+      "https://oauth.pstmn.io/v1/browser-callback"
+    ],
+    "webOrigins": [],
+    "attributes": {
+      "pkce.code.challenge.method": "S256"
+    }
+  }
+],
+  "users": []
+}
