@@ -160,6 +160,7 @@ services:
       STORAGE_PERMANENT_PATH: permanent/
       LOGSTASH_HOST: logstash:5000
       KEYCLOAK_SERVER_URL: ${KEYCLOAK_SERVER_URL}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
       KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI}
       JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
     depends_on:
@@ -198,6 +199,9 @@ services:
       RESOURCE_SERVICE_URL: ${RESOURCE_SERVICE_URL}
       SONG_SERVICE_URL: ${SONG_SERVICE_URL}
       LOGSTASH_HOST: logstash:5000
+      RESOURCE_PROCESSOR_CLIENT_ID: ${RESOURCE_PROCESSOR_CLIENT_ID}
+      RESOURCE_PROCESSOR_CLIENT_SECRET: ${RESOURCE_PROCESSOR_CLIENT_SECRET}
+      KEYCLOAK_TOKEN_URI: ${KEYCLOAK_TOKEN_URI}
       JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5006"
     depends_on:
       resource-service:
@@ -392,6 +396,8 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
       KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:8084
+      KC_HOSTNAME_STRICT: "false"
     ports:
       - "${KEYCLOAK_PORT}:8080"
     volumes:
@@ -418,13 +424,6 @@ services:
       keycloak:
         condition: service_healthy
     entrypoint: ["/bin/sh", "-c", "tr -d '\\r' < /opt/keycloak/provision-users.sh | /bin/sh" ]
-    command:
-      - |
-        until (echo > /dev/tcp/keycloak/8080) >/dev/null 2>&1; do
-          echo "Waiting for Keycloak..."
-          sleep 3
-        done
-        exec /bin/bash /opt/keycloak/provision-users.sh
     environment:
       KEYCLOAK_SERVER_URL: http://keycloak:8080
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
@@ -440,12 +439,13 @@ services:
       KEYCLOAK_USER_TEST_FIRST_NAME: ${KEYCLOAK_USER_TEST_FIRST_NAME}
       KEYCLOAK_USER_TEST_LAST_NAME: ${KEYCLOAK_USER_TEST_LAST_NAME}
       KEYCLOAK_USER_TEST_EMAIL: ${KEYCLOAK_USER_TEST_EMAIL}
+
+      RESOURCE_PROCESSOR_CLIENT_ID: ${RESOURCE_PROCESSOR_CLIENT_ID}
+      RESOURCE_PROCESSOR_CLIENT_SECRET: ${RESOURCE_PROCESSOR_CLIENT_SECRET}
     volumes:
       - ./config/keycloak/provision-users.sh:/opt/keycloak/provision-users.sh:ro
     networks:
       - app-network
-
-
 
 
 volumes:

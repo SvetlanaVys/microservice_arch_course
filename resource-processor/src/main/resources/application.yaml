@@ -12,6 +12,19 @@ spring:
     listener:
       simple:
         observation-enabled: true
+        
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: ${RESOURCE_PROCESSOR_CLIENT_ID}
+            client-secret: ${RESOURCE_PROCESSOR_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8084/realms/microservices/protocol/openid-connect/token}
   cloud:
     stream:
       bindings:
