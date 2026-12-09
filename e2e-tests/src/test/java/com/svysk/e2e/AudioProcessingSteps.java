@@ -40,14 +40,19 @@ public class AudioProcessingSteps {
 
     @When("the client uploads the file through the API Gateway")
     public void uploadFileThroughGateway() throws Exception {
+
+        String token = getAccessToken("admin", "admin123");
+
         uploadResponse = given()
             .baseUri(gatewayUrl)
+            .header("Authorization", "Bearer " + token)
             .contentType("audio/mpeg")
             .body(mp3File)
             .when()
             .post("/resources");
 
-        if (uploadResponse.statusCode() == 200) {
+        if (uploadResponse.statusCode() == 200
+                || uploadResponse.statusCode() == 201) {
             resourceId = uploadResponse.jsonPath().getString("id");
         }
     }
@@ -70,5 +75,21 @@ public class AudioProcessingSteps {
                 + "Response: " + uploadResponse.asString()
         );
     }
+
+    private String getAccessToken(String username, String password) {
+    return given()
+        .baseUri("http://localhost:8084")
+        .contentType("application/x-www-form-urlencoded")
+        .formParam("client_id", "microservices-client")
+        .formParam("grant_type", "password")
+        .formParam("username", username)
+        .formParam("password", password)
+        .when()
+        .post("/realms/microservices/protocol/openid-connect/token")
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("access_token");
+}
 }
 
