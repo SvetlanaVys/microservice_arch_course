@@ -16,7 +16,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+      start_period: 30s
     networks:
       - app-network
 
@@ -127,7 +127,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 20s
+      start_period: 60s
     networks:
       - app-network
 
@@ -168,6 +168,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
       eureka-server:
         condition: service_healthy
       api-gateway:
@@ -177,9 +179,9 @@ services:
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 8080 || exit 1" ]
       interval: 10s
-      timeout: 5s
+      timeout: 15s
       retries: 5
-      start_period: 35s
+      start_period: 300s
     networks:
       - app-network
 
@@ -214,12 +216,14 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      keycloak-init:
+        condition: service_completed_successfully
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 8082 || exit 1" ]
       interval: 10s
-      timeout: 5s
+      timeout: 15s
       retries: 5
-      start_period: 35s
+      start_period: 300s
     networks:
       - app-network
 
@@ -246,9 +250,9 @@ services:
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 8081 || exit 1" ]
       interval: 10s
-      timeout: 5s
+      timeout: 15s
       retries: 5
-      start_period: 35s
+      start_period: 300s
     networks:
       - app-network
 
@@ -285,9 +289,9 @@ services:
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 8083 || exit 1" ]
       interval: 10s
-      timeout: 5s
+      timeout: 15s
       retries: 5
-      start_period: 35s
+      start_period: 300s
     networks:
       - app-network
 
@@ -306,9 +310,9 @@ services:
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
+      timeout: 30s
+      retries: 10
+      start_period: 60s
     networks:
       - app-network
   
