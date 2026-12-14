@@ -267,3 +267,86 @@ After changing an OpenAPI specification, regenerate the sources:
 ```bash
 mvn clean generate-sources
 ```
+
+## Security & Authentication
+
+The application uses **Keycloak** as an OAuth 2.0 Authorization Server and **JWT** for authentication and authorization.
+
+Microservices use Spring Security OAuth2 Resource Server to validate JWT tokens and enforce role-based access control.
+
+### Roles and Permissions
+
+| Role | Description | GET | POST | DELETE |
+|---|---|---|---|---|
+| `ADMIN` | Administrator with full access | ✓ | ✓ | ✓ |
+| `USER` | Regular user with read-only access | ✓ | ✗ | ✗ |
+
+### Keycloak Configuration
+
+Keycloak is included in Docker Compose.
+
+| Parameter | Value |
+|---|---|
+| URL | `http://localhost:8084` |
+| Realm | `microservices` |
+| Client ID | `microservices-client` |
+
+Realm configuration and test user provisioning scripts are located in:
+
+```text
+config/keycloak/
+├── microservices-realm.json
+└── provision-users.sh
+```
+
+Test users and credentials are configured in `.env`. Do not commit this file to Git.
+
+### Running Keycloak
+
+Start the infrastructure:
+
+```bash
+docker compose up -d keycloak-db keycloak
+```
+
+The `keycloak-init` service provisions the test users:
+
+```bash
+docker compose up keycloak-init
+```
+
+Wait until Keycloak is available at `http://localhost:8084`.
+
+### Getting an Access Token
+
+In Postman, create a POST request:
+
+```http
+http://localhost:8084/realms/microservices/protocol/openid-connect/token
+```
+
+Select **Body → x-www-form-urlencoded** and provide:
+
+| Key | Value |
+|---|---|
+| `client_id` | `microservices-client` |
+| `grant_type` | `password` |
+| `username` | `admin` or `user` |
+| `password` | Corresponding password from `.env` |
+
+Send the request and copy the `access_token` from the response.
+
+> Direct Access Grants must be enabled for the client to use this local testing flow. For production, use Authorization Code Flow with PKCE.
+
+### Testing API Access
+
+In Postman, select **Authorization → Bearer Token** and paste the access token.
+
+| User | Request | Expected response |
+|---|---|---|
+| ADMIN | GET / POST / DELETE | Allowed |
+| USER | GET | Allowed |
+| USER | POST / DELETE | `403 Forbidden` |
+| No token / invalid or expired token | Any protected endpoint | `401 Unauthorized` |
+
+**Important:** Access tokens have a limited lifetime. If you receive `401 Unauthorized`, obtain a new access token from Keycloak.

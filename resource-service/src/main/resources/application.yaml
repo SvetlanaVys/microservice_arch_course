@@ -14,7 +14,13 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
-
+      
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8084/realms/microservices}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8084/realms/microservices/protocol/openid-connect/certs}
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
